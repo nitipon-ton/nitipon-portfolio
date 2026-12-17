@@ -17,7 +17,7 @@ export default function Home() {
           </h2>
           <div className="space-y-6 text-lg leading-8 text-slate-700 dark:text-slate-300">
             <p>
-              I am a third-year Computer Science student at Georgia Institute of Technology, passionate about building innovative software and applying machine learning, algorithms, and data science to solve real-world problems. I thrive in collaborative, fast-paced environments where I can turn complex ideas into impactful solutions.
+              I am a fourth-year Computer Science student at Georgia Institute of Technology, passionate about building innovative software and applying machine learning, algorithms, and data science to solve real-world problems. I thrive in collaborative, fast-paced environments where I can turn complex ideas into impactful solutions.
             </p>
             <p>
               I'm especially interested in internships and roles in software engineering, machine learning, and quant trader, where I can leverage my technical and Mathematical skills to deliver scalable and impactful products.
