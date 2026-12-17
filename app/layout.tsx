@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 import SeasonalBackground from "./components/SeasonalBackground";
+import { FUN_FACTS } from "./data/funFacts";
 import { seasonalBootstrapScript } from "./lib/seasonalTheme";
 
 const geistSans = Geist({
@@ -84,7 +85,10 @@ export default function RootLayout({
           {children}
           {/* Rendered last so Easter's clickable eggs land at the end of the
               tab order rather than ahead of the page's real content. */}
-          <SeasonalBackground />
+          <SeasonalBackground
+            facts={process.env.FUN_FACTS_ENABLED === "false" ? [] : FUN_FACTS}
+            eggCount={FUN_FACTS.length}
+          />
         </Providers>
       </body>
     </html>

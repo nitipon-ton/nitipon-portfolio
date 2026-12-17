@@ -1,5 +1,12 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Seasonal fun facts
+
+Set `FUN_FACTS_ENABLED=false` in the deployment environment or local `.env.local`
+to keep decorations visible while disabling fun facts across all themes.
+Set it to `true` or remove it to enable them again. Restart the local dev server
+or redeploy for changes to take effect.
+
 ## Getting Started
 
 First, run the development server:

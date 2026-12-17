@@ -3,21 +3,21 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
 } from "react";
 import { useTheme } from "next-themes";
-import { FUN_FACTS } from "../data/funFacts";
+import type { FunFact } from "../data/funFacts";
 
 /**
  * Decorative background field. Particle sets are built once at module load
  * with a seeded PRNG (never Math.random) so positions are stable, and every
  * animation runs purely on transform/opacity to stay off the main thread.
  *
- * Easter is the one interactive mode: each egg maps to a fun fact and the
- * layer is raised above the content so the eggs can actually be clicked.
+ * The server provides the facts only when seasonal interactions are enabled.
  */
 
 type Particle = {
@@ -619,11 +619,11 @@ export function EggMark({ index, className }: { index: number; className?: strin
  * page and you scroll to find them, rather than 26 of them crowding a single
  * screen. Down the gutters, so they stay off the text either way.
  */
-function buildEasterEggs(): Particle[] {
+function buildEasterEggs(count: number): Particle[] {
   const rnd = prng(4071);
-  const pos = scatterPositions(FUN_FACTS.length, rnd);
+  const pos = scatterPositions(count, rnd);
 
-  return FUN_FACTS.map((_, i) => ({
+  return pos.map((_, i) => ({
     // No character: the egg is drawn (see EggMark). The fact's own emoji is
     // saved for the card that opens.
     char: "",
@@ -644,17 +644,6 @@ function buildEasterEggs(): Particle[] {
 }
 
 const MATH_FIELD = buildMath();
-
-/**
- * Clickable finds per theme — each opens a fun fact. Light and Dark are
- * deliberately absent: they're the everyday themes and stay uncluttered.
- *
- * Space and Christmas are absent because their finds fly instead: comets and
- * rockets for one, falling snowflakes for the other. See SKY below.
- */
-const COLLECTIBLES: Record<string, Particle[]> = {
-  easter: buildEasterEggs(),
-};
 
 /** Easter's eggs hide down the whole page rather than ringing the viewport. */
 const SCATTERED = new Set(["easter"]);
@@ -700,7 +689,15 @@ const useMounted = () =>
     () => false
   );
 
-export default function SeasonalBackground() {
+export default function SeasonalBackground({
+  facts,
+  eggCount,
+}: {
+  facts: FunFact[];
+  eggCount: number;
+}) {
+  const enabled = facts.length > 0;
+  const eggs = useMemo(() => buildEasterEggs(eggCount), [eggCount]);
   const { theme, resolvedTheme } = useTheme();
   const mounted = useMounted();
   // `source` decides the modal's footer: Easter counts eggs found against the
@@ -725,14 +722,15 @@ export default function SeasonalBackground() {
    */
   const revealRandom = useCallback(
     (source: "sky") => {
-      const unseen = FUN_FACTS.map((_, i) => i).filter((i) => !found.has(i));
-      const pool = unseen.length > 0 ? unseen : FUN_FACTS.map((_, i) => i);
+      const indices = facts.map((_, i) => i);
+      const unseen = indices.filter((i) => !found.has(i));
+      const pool = unseen.length > 0 ? unseen : indices;
       const index = pool[Math.floor(Math.random() * pool.length)];
 
       setOpen({ index, source });
       setFound((prev) => (prev.has(index) ? prev : new Set(prev).add(index)));
     },
-    [found]
+    [facts, found]
   );
 
   useEffect(() => {
@@ -769,7 +767,7 @@ export default function SeasonalBackground() {
       const layer = scatterRef.current;
       if (!layer) return;
       const layerTop = layer.getBoundingClientRect().top + window.scrollY;
-      const next = findHidingSpots(FUN_FACTS.length, layerTop);
+      const next = findHidingSpots(eggCount, layerTop);
 
       // Only swap when the layout actually moved: the observer below fires on
       // every re-render's layout pass, and a fresh array each time would spin.
@@ -786,16 +784,16 @@ export default function SeasonalBackground() {
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [isScattered]);
+  }, [eggCount, isScattered]);
 
   // Rendering only after mount keeps the server HTML theme-agnostic.
   if (!mounted) return null;
 
   const particles = FIELDS[mode] ?? FIELDS.light;
   const isEaster = mode === "easter";
-  const collectibles = COLLECTIBLES[mode] ?? null;
+  const collectibles = isEaster ? eggs : null;
   const sky = SKY[mode] ?? null;
-  const fact = open === null ? null : FUN_FACTS[open.index];
+  const fact = open === null ? null : facts[open.index];
 
   return (
     <>
@@ -814,6 +812,7 @@ export default function SeasonalBackground() {
       {collectibles && (
         <div
           ref={scatterRef}
+          inert={!enabled}
           className={isScattered ? "season-scatter" : "season-bg season-bg--collect"}
           style={
             isScattered ? { height: `calc(${pageHeight}px - var(--scatter-top))` } : undefined
@@ -828,6 +827,7 @@ export default function SeasonalBackground() {
           {collectibles.map((p, i) => (
             <button
               key={`collect-${mode}-${i}`}
+              disabled={!enabled}
               type="button"
               className={`${p.className}${
                 isEaster && found.has(i) ? " season-collect--found" : ""
@@ -846,7 +846,7 @@ export default function SeasonalBackground() {
                 setOpen({ index: i, source: "egg" });
                 setFound((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
               }}
-              aria-label={`Hidden egg ${i + 1} of ${FUN_FACTS.length}${
+              aria-label={`Hidden egg ${i + 1} of ${eggCount}${
                 found.has(i) ? " (already found)" : ""
               }`}
             >
@@ -862,6 +862,7 @@ export default function SeasonalBackground() {
       {sky && (
         <div
           className="season-bg season-bg--sky"
+          inert={!enabled}
           role="group"
           aria-label="Moving finds — catch one to open a hidden fact about Nitipon"
         >
@@ -869,6 +870,7 @@ export default function SeasonalBackground() {
             group.items.map((p, i) => (
               <button
                 key={`${group.noun}-${i}`}
+                disabled={!enabled}
                 type="button"
                 className={p.className}
                 style={p.style}
@@ -937,7 +939,7 @@ export default function SeasonalBackground() {
               ) : (
                 <span aria-hidden="true">✦</span>
               )}
-              {found.size} of {FUN_FACTS.length} facts found
+              {found.size} of {facts.length} facts found
             </p>
           </div>
         </div>

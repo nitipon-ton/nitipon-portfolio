@@ -679,6 +679,11 @@ a {
   animation: season-orbit var(--dur) linear var(--delay) infinite;
 }
 
+.season-scatter button:disabled,
+.season-bg--sky button:disabled {
+  pointer-events: none;
+}
+
 /* Moving finds (comets, rockets, snowfall) ride above the content — behind
    it they'd be hidden under the cards for most of the crossing. The layer is
    click-through, and sits below the fixed header at z-50 so it can never
